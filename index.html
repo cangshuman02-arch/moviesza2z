@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MOVIESZA2Z - Free Movies & Entertainment</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #0f0f0f; color: #fff; }
+        header { background-color: #1a1a1a; padding: 20px; text-align: center; border-bottom: 3px solid #e50914; position: sticky; top: 0; z-index: 100; }
+        header h1 { color: #e50914; font-size: 32px; font-weight: bold; letter-spacing: 2px; margin-bottom: 12px; }
+        .search-box { padding: 12px 20px; width: 80%; max-width: 500px; border-radius: 25px; border: none; background: #2a2a2a; color: #fff; font-size: 15px; outline: none; }
+        .nav-links { margin-top: 15px; }
+        .nav-btn { color: #aaa; text-decoration: none; margin: 0 10px; font-size: 14px; cursor: pointer; border: none; background: none; }
+        .nav-btn:hover { color: #fff; }
+        
+        .categories { display: flex; justify-content: center; gap: 10px; margin: 20px 0; flex-wrap: wrap; }
+        .cat-btn { padding: 8px 16px; background: #252525; color: #fff; border: 1px solid #333; border-radius: 15px; cursor: pointer; text-decoration: none; font-size: 14px; }
+        .cat-btn:hover, .cat-btn.active { background: #e50914; border-color: #e50914; }
+        
+        /* অ্যাডমিন প্যানেল */
+        .admin-panel { display: none; background: #1a1a1a; max-width: 500px; margin: 20px auto; padding: 20px; border-radius: 8px; border: 1px solid #e50914; }
+        .admin-panel h3 { color: #e50914; margin-bottom: 15px; text-align: center; }
+        .admin-panel label { display: block; margin: 10px 0 5px; font-size: 13px; color: #ccc; text-align: left; }
+        .admin-panel input[type="text"], .admin-panel input[type="file"], .admin-panel select { width: 100%; padding: 10px; margin-bottom: 10px; background: #2a2a2a; border: 1px solid #333; color: #fff; border-radius: 4px; }
+        .admin-panel button { width: 100%; padding: 12px; background: #e50914; color: #fff; border: none; font-weight: bold; border-radius: 4px; cursor: pointer; margin-top: 10px; font-size: 15px; }
+        .admin-panel button:hover { background: #b80710; }
+
+        .container { display: flex; flex-wrap: wrap; justify-content: center; padding: 10px; max-width: 1200px; margin: 0 auto; }
+        .movie-card { background: #181818; margin: 12px; border-radius: 8px; width: 180px; overflow: hidden; text-align: center; box-shadow: 0 4px 8px rgba(0,0,0,0.4); transition: transform 0.2s; position: relative; }
+        .movie-card:hover { transform: scale(1.04); }
+        .movie-card img { width: 100%; height: 260px; object-fit: cover; }
+        .movie-title { padding: 10px; font-size: 14px; font-weight: 600; color: #ddd; height: 50px; display: flex; align-items: center; justify-content: center; word-break: break-word; }
+        
+        .download-btn { display: block; margin: 0 10px 6px 10px; padding: 8px; background: #e50914; color: #fff; text-decoration: none; font-weight: bold; font-size: 13px; border-radius: 4px; }
+        .download-btn:hover { background: #b80710; }
+        
+        .share-btn { display: block; width: calc(100% - 20px); margin: 0 10px 8px 10px; padding: 6px; background: #25d366; color: #fff; font-size: 12px; font-weight: bold; border: none; border-radius: 4px; cursor: pointer; }
+        .share-btn:hover { background: #1eb954; }
+
+        /* এডিট বাটন শুধুমাত্র অ্যাডমিনের জন্য */
+        .edit-btn { display: none; width: calc(100% - 20px); margin: 0 10px 12px 10px; padding: 6px; background: #333; color: #ffcc00; font-size: 12px; border: 1px solid #ffcc00; border-radius: 4px; cursor: pointer; }
+        .edit-btn:hover { background: #444; }
+
+        footer { text-align: center; padding: 20px; background: #141414; color: #777; font-size: 13px; margin-top: 40px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>MOVIESZA2Z</h1>
+        <input type="text" class="search-box" placeholder="MOVIESZA2Z-এ আপনার মুভি খুঁজুন...">
+        <div class="nav-links">
+            <button class="nav-btn" onclick="loginAdmin()">এডমিন লগইন</button>
+        </div>
+    </header>
+
+    <!-- অ্যাডমিন আপলোড ফর্ম (ডিফল্টভাবে লুকানো) -->
+    <div class="admin-panel" id="adminPanel">
+        <h3>নতুন মুভি যোগ করুন (Admin Only)</h3>
+        <form onsubmit="addMovie(event)">
+            <input type="text" id="movieTitle" placeholder="মুভির নাম" required>
+            
+            <label>ক্যাটাগরি নির্বাচন করুন:</label>
+            <select id="movieCategory" required>
+                <option value="bangla">Bangla Movies</option>
+                <option value="hindi">Hindi Movies</option>
+                <option value="south">South Indian Movies</option>
+            </select>
+            
+            <label>পোস্টার ছবি আপলোড করুন (গ্যালারি ফাইল):</label>
+            <input type="file" id="moviePosterFile" accept="image/*">
+            
+            <label>অথবা পোস্টার ছবির URL ব্যবহার করুন:</label>
+            <input type="text" id="moviePosterUrl" placeholder="https://example.com/poster.jpg">
+            
+            <label>TeraBox / DetaBox মুভি লিংক:</label>
+            <input type="text" id="movieLink" placeholder="https://terabox.com/s/xxxxxx" required>
+            
+            <button type="submit">মুভি পাবলিশ করুন</button>
+        </form>
+    </div>
+
+    <!-- ক্যাটাগরি বাটন -->
+    <div class="categories">
+        <button class="cat-btn active" onclick="filterCategory('all', this)">All Movies</button>
+        <button class="cat-btn" onclick="filterCategory('bangla', this)">Bangla Movies</button>
+        <button class="cat-btn" onclick="filterCategory('hindi', this)">Hindi Movies</button>
+        <button class="cat-btn" onclick="filterCategory('south', this)">South Indian</button>
+    </div>
+
+    <div class="container" id="movieContainer">
+        <!-- নমুনা মুভি কার্ড -->
+        <div class="movie-card" data-category="bangla">
+            <img src="https://via.placeholder.com/180x260" alt="Poster">
+            <div class="movie-title">Sample Bangla Movie</div>
+            <a href="https://terabox.com" target="_blank" class="download-btn">Download</a>
+            <button class="share-btn" onclick="shareWebsite('Sample Bangla Movie')">Share Link</button>
+            <button class="edit-btn" onclick="editCard(this)">Edit Info</button>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 MOVIESZA2Z. All Rights Reserved.</p>
+    </footer>
+
+    <script>
+        var isAdminLoggedIn = false;
+
+        // এডমিন লগইন (পাসওয়ার্ড: admin123)
+        function loginAdmin() {
+            var password = prompt("এডমিন পাসওয়ার্ড দিন:");
+            if (password === "admin123") {
+                isAdminLoggedIn = true;
+                alert("স্বাগতম এডমিন!");
+                document.getElementById('adminPanel').style.display = 'block';
+                
+                // শুধুমাত্র এডমিন সফলভাবে লগইন করলেই এডিট বাটনগুলো শো করবে
+                var editBtns = document.querySelectorAll('.edit-btn');
+                editBtns.forEach(btn => btn.style.display = 'block');
+            } else if (password !== null) {
+                alert("ভুল পাসওয়ার্ড!");
+            }
+        }
+
+        // নতুন মুভি যোগ করা
+        function addMovie(e) {
+            e.preventDefault();
+
+            var title = document.getElementById('movieTitle').value;
+            var category = document.getElementById('movieCategory').value;
+            var fileInput = document.getElementById('moviePosterFile');
+            var urlInput = document.getElementById('moviePosterUrl').value;
+            var link = document.getElementById('movieLink').value;
+
+            if (fileInput.files && fileInput.files[0]) {
+                var imageSrc = URL.createObjectURL(fileInput.files[0]);
+                createCard(title, category, imageSrc, link);
+            } else if (urlInput !== "") {
+                createCard(title, category, urlInput, link);
+            } else {
+                alert("অনুগ্রহ করে একটি ছবি সিলেক্ট করুন অথবা ছবির লিংক দিন!");
+            }
+        }
+
+        function createCard(title, category, imgSrc, link) {
+            var container = document.getElementById('movieContainer');
+            var card = document.createElement('div');
+            card.className = 'movie-card';
+            card.setAttribute('data-category', category);
+            
+            var displayEdit = isAdminLoggedIn ? 'block' : 'none';
+
+            card.innerHTML = `
+                <img src="${imgSrc}" alt="Poster" onerror="this.src='https://via.placeholder.com/180x260?text=Poster+Error'">
+                <div class="movie-title">${title}</div>
+                <a href="${link}" target="_blank" class="download-btn">Download</a>
+                <button class="share-btn" onclick="shareWebsite('${title.replace(/'/g, "\\'")}')">Share Link</button>
+                <button class="edit-btn" style="display: ${displayEdit}" onclick="editCard(this)">Edit Info</button>
+            `;
+
+            container.prepend(card);
+
+            // ইনপুট ফর্ম পরিষ্কার করা
+            document.getElementById('movieTitle').value = '';
+            document.getElementById('moviePosterFile').value = '';
+            document.getElementById('moviePosterUrl').value = '';
+            document.getElementById('movieLink').value = '';
+
+            alert("মুভি সফলভাবে যোগ করা হয়েছে!");
+        }
+
+        // ফিল্টার ক্যাটাগরি
+        function filterCategory(cat, btn) {
+            var buttons = document.querySelectorAll('.cat-btn');
+            buttons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            var cards = document.querySelectorAll('.movie-card');
+            cards.forEach(card => {
+                if (cat === 'all' || card.getAttribute('data-category') === cat) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        // ওয়েবসাইট লিংক শেয়ার করার মূল ফাংশন
+        function shareWebsite(movieTitle) {
+            // এটি আপনার সাইটের বর্তমান অ্যাড্রেসটি স্বয়ংক্রিয়ভাবে নেবে
+            var siteUrl = window.location.href; 
+            
+            var shareMessage = `🎬 Visit our website to watch & download "${movieTitle}"!\n👉 Website Link: ${siteUrl}`;
+
+            if (navigator.share) {
+                navigator.share({
+                    title: movieTitle,
+                    text: shareMessage,
+                    url: siteUrl
+                }).catch(() => {});
+            } else {
+                navigator.clipboard.writeText(shareMessage);
+                alert("আপনার ওয়েবসাইট লিংক কপি করা হয়েছে! বন্ধুদের পাঠিয়ে ভিজিট করতে বলুন।");
+            }
+        }
+
+        // এডিট ইনফরমেশন ফাংশন (Admin Only)
+        function editCard(button) {
+            var card = button.parentElement;
+            var imgTag = card.querySelector('img');
+            var titleTag = card.querySelector('.movie-title');
+            var downloadTag = card.querySelector('.download-btn');
+            var shareBtn = card.querySelector('.share-btn');
+
+            var newTitle = prompt("নতুন মুভির নাম দিন:", titleTag.innerText);
+            var newLink = prompt("নতুন ডাউনলোড লিংক দিন:", downloadTag.href);
+            var newImage = prompt("নতুন পোস্টার ছবির URL লিংক দিন (ফাঁকা রাখলে আগের ছবি থাকবে):", imgTag.src);
+
+            if (newTitle !== null && newTitle.trim() !== "") {
+                titleTag.innerText = newTitle;
+            }
+            if (newLink !== null && newLink.trim() !== "") {
+                downloadTag.href = newLink;
+            }
+            if (newImage !== null && newImage.trim() !== "") {
+                imgTag.src = newImage;
+            }
+
+            shareBtn.setAttribute('onclick', `shareWebsite('${titleTag.innerText.replace(/'/g, "\\'")}')`);
+
+            alert("তথ্য সফলভাবে আপডেট করা হয়েছে!");
+        }
+    </script>
+
+</body>
+</html>
